@@ -11,6 +11,9 @@ build time, then applies the patches in `patches/`.
 
 ## Patches
 
-`0001-yale-touchscreen-real-dts.patch` — turns the FPGA touchscreen stub into a
-real device node: `status="ok"`, i2c bus 7, synaptics @0x70, 1080x2340, and
-gives `ts_kit` its `compatible` so `huawei_ts_kit_core` can bind.
+`0002-soften-werror.patch` and `0003-tzdriver-python2.patch` are build-only
+fixes for GCC 9 / Python 3. The device tree is **not** patched: YAL-AL00
+uses the in-tree `huawei,thp` SPI touch node in
+`YAL_AL00_VA_overlay.dts`, and `CONFIG_HUAWEI_THP=y` is already in the
+defconfig. `scripts/check-touch-structure.sh` fails the build if the old
+`ts_kit`/FPGA override is reintroduced.

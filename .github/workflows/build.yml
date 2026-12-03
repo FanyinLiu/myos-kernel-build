@@ -56,6 +56,14 @@ jobs:
             patch -p1 -i "$p"
           done
 
+      - name: Verify YAL touch structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          # YAL-AL00 is SPI huawei_thp, not I2C ts_kit. This gate rejects the
+          # old FPGA/chip-DTS override even if a stale patch is reintroduced.
+          bash scripts/check-touch-structure.sh Code_Opensource
+
       - name: Relax Huawei's -Werror flags
         shell: bash
         run: |
