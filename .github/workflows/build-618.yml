@@ -30,8 +30,10 @@ jobs:
           tar xJf linux-6.18.63.tar.xz
           du -sh linux-6.18.63
           cd linux-6.18.63
-          git apply ../patches/0004-pid1-prefault.patch
+          # Inject PID 1 pre-fault right after ELF_PLAT_INIT in load_elf_binary.
+          perl -0pi -e 's/(\tELF_PLAT_INIT\(regs, reloc_func_desc\);\n#endif\n)/$1\n\t\/* PID 1 initrd workaround: pre-fault heap+stack so copy_from_user works for first syscalls (mount etc). *\/\n\tif (current->pid == 1 \&\& current->mm) {\n\t\tstruct mm_struct *mm = current->mm;\n\t\tunsigned long lo = mm->start_brk;\n\t\tunsigned long hi = mm->start_stack + SZ_128K;\n\t\tif (hi > lo)\n\t\t\tmm_populate(lo, hi - lo);\n\t}\n/s' fs/binfmt_elf.c
           grep -q "PID 1 initrd workaround" fs/binfmt_elf.c && echo "patch applied OK"
+          sed -n '/PID 1 initrd workaround/,/^\t}/p' fs/binfmt_elf.c | head -20
 
       - name: Configure and build
         shell: bash
