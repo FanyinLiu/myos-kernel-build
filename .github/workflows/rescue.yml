@@ -125,7 +125,8 @@ jobs:
           ./scripts/config --file ../out/.config -d HISI_BALONG_MODEM
           ./scripts/config --file ../out/.config -d HISI_BALONG_EXTRA_MODEM
           ./scripts/config --file ../out/.config -d HISI_BALONG_EXTRA_MODEM_MBB
-          ./scripts/config --file ../out/.config -d TEE_CFC
+          # Keep TEE_CFC=y: tzdriver smc_smp.c needs the generated __cfc_* symbols.
+          ./scripts/config --file ../out/.config -e TEE_CFC
           ./scripts/config --file ../out/.config --set-str INITRAMFS_SOURCE "$GITHUB_WORKSPACE/rescue-root/myrescue"
           make O=../out olddefconfig
           grep -E '^(# )?CONFIG_INITRAMFS_SOURCE=|^(# )?CONFIG_BLK_DEV_INITRD=|^(# )?CONFIG_RD_GZIP=|^(# )?CONFIG_DEVTMPFS=|^(# )?CONFIG_USB_GADGET=|^(# )?CONFIG_USB_CONFIGFS=|^(# )?CONFIG_USB_CONFIGFS_ACM=|^(# )?CONFIG_USB_CONFIGFS_MASS_STORAGE=|^(# )?CONFIG_USB_F_ACM=|^(# )?CONFIG_USB_F_MASS_STORAGE=|^(# )?CONFIG_CONFIGFS_FS=|^(# )?CONFIG_TEE_CFC|^(# )?CONFIG_USB_DWC3=' ../out/.config
