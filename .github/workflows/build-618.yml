@@ -31,7 +31,7 @@ jobs:
           du -sh linux-6.18.63
           cd linux-6.18.63
           # Inject PID 1 pre-fault right after ELF_PLAT_INIT in load_elf_binary.
-          perl -0pi -e 's/(\tELF_PLAT_INIT\(regs, reloc_func_desc\);\n#endif\n)/$1\n\t\/* PID 1 initrd workaround: pre-fault heap+stack so copy_from_user works for first syscalls (mount etc). *\/\n\tif (current->pid == 1 \&\& current->mm) {\n\t\tstruct mm_struct *mm = current->mm;\n\t\tstruct vm_area_struct *vma;\n\t\tunsigned long addr = 0;\n\t\tmmap_read_lock(mm);\n\t\twhile ((vma = find_vma(mm, addr)) != NULL) {\n\t\t\tmm_populate(vma->vm_start, vma->vm_end - vma->vm_start);\n\t\t\taddr = vma->vm_end;\n\t\t}\n\t\tmmap_read_unlock(mm);\n\t}\n/s' fs/binfmt_elf.c
+          perl -0pi -e 's/(\tELF_PLAT_INIT\(regs, reloc_func_desc\);\n#endif\n)/$1\n\t\/* PID 1 initrd workaround: pre-fault heap+stack so copy_from_user works for first syscalls (mount etc). *\/\n\tif (current->pid == 1 \&\& current->mm) {\n\t\tstruct mm_struct *mm = current->mm;\n\t\tstruct vm_area_struct *vma;\n\t\tunsigned long addr = 0;\n\t\tint cnt = 0;\n\t\tmmap_read_lock(mm);\n\t\twhile ((vma = find_vma(mm, addr)) != NULL) {\n\t\t\tmm_populate(vma->vm_start, vma->vm_end - vma->vm_start);\n\t\t\tpr_info("pid1 prefault vma [%lx-%lx] filesz=%lx\\n", vma->vm_start, vma->vm_end, vma->vm_end - vma->vm_start);\n\t\t\taddr = vma->vm_end;\n\t\t\tcnt++;\n\t\t}\n\t\tmmap_read_unlock(mm);\n\t\tpr_info("pid1 prefault done, %d vmass\\n", cnt);\n\t}\n/s' fs/binfmt_elf.c
           grep -q "PID 1 initrd workaround" fs/binfmt_elf.c && echo "patch applied OK"
           sed -n '/PID 1 initrd workaround/,/^\t}/p' fs/binfmt_elf.c | head -20
 
