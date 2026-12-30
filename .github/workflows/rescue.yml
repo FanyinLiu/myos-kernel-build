@@ -138,17 +138,24 @@ jobs:
           set -euo pipefail
           IMG=Code_Opensource/out/arch/arm64/boot/Image
           GZ=Code_Opensource/out/arch/arm64/boot/Image.gz
+          INITRD=Code_Opensource/out/usr/initramfs_data.cpio.gz
           test -f "$GZ"
+          test -f "$IMG"
+          test -f "$INITRD"
           gzip -t "$GZ"
-          # ARMd magic at 0x38 after decompression
-          python3 - "$GZ" <<'PY'
-          import gzip, sys
-          d = gzip.open(sys.argv[1], 'rb').read()
-          assert d[0x38:0x3c] == b'ARMd', d[0x38:0x3c]
-          assert b'/myrescue/init.sh' in d or b'myrescue' in d
-          print('Image bytes', len(d), '0x38', d[0x38:0x3c])
-          PY
-          ls -lh "$IMG" "$GZ"
+          gzip -dc "$GZ" > /tmp/rescue-Image
+          MAGIC=$(dd if=/tmp/rescue-Image bs=1 skip=56 count=4 2>/dev/null || true)
+          echo "decompressed bytes: $(wc -c < /tmp/rescue-Image) magic@0x38: $MAGIC"
+          [ "$MAGIC" = "ARMd" ]
+          grep -aq 'Linux version 4.9.148' /tmp/rescue-Image
+          gzip -t "$INITRD"
+          LIST=$(gzip -dc "$INITRD" | cpio -t 2>/dev/null)
+          echo "$LIST" | grep -q 'myrescue/init.sh'
+          echo "$LIST" | grep -q 'myrescue/busybox'
+          echo "$LIST" | grep -q 'myrescue/bin/sh'
+          echo "$LIST" | grep -q 'myrescue/bin/mount'
+          echo "embedded initramfs entries: $(echo "$LIST" | wc -l)"
+          ls -lh "$IMG" "$GZ" "$INITRD"
 
       - name: Collect artifacts
         shell: bash
