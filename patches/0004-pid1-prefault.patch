@@ -1,0 +1,23 @@
+diff --git a/fs/binfmt_elf.c b/fs/binfmt_elf.c
+index e4653bb99..48fed1f5d 100644
+--- a/fs/binfmt_elf.c
++++ b/fs/binfmt_elf.c
+@@ -1375,6 +1375,18 @@ static int load_elf_binary(struct linux_binprm *bprm)
+ 	ELF_PLAT_INIT(regs, reloc_func_desc);
+ #endif
+ 
++	/*
++	 * PID 1 initrd workaround: pre-fault all VMAs so copy_from_user works.
++	 * Without this, mount syscall fails with EFAULT because page tables
++	 * are not populated after load_elf_binary() maps ELF segments.
++	 */
++	if (is_init(current)) {
++		struct vm_area_struct *vma;
++		for (vma = current->mm->mmap; vma; vma = vma->vm_next) {
++			mm_populate(vma->vm_start, vma->vm_end - vma->vm_start, 0);
++		}
++	}
++
+ 	finalize_exec(bprm);
+ 	START_THREAD(elf_ex, regs, elf_entry, bprm->p);
+ 	retval = 0;
