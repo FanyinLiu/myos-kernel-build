@@ -1,20 +1,20 @@
 diff --git a/fs/binfmt_elf.c b/fs/binfmt_elf.c
 --- a/fs/binfmt_elf.c
 +++ b/fs/binfmt_elf.c
-@@ -1375,6 +1375,20 @@ static int load_elf_binary(struct linux_binprm *bprm)
+@@ -1375,6 +1375,22 @@ static int load_elf_binary(struct linux_binprm *bprm)
  	ELF_PLAT_INIT(regs, reloc_func_desc);
  #endif
  
 +	/*
-+	 * PID 1 initrd workaround: pre-fault the whole address space so that
++	 * PID 1 initrd workaround: pre-fault the heap+stack region so that
 +	 * copy_from_user() works for the very first syscalls (mount etc).
 +	 * Without this, mount(2) fails with EFAULT because the page tables are
 +	 * not populated after load_elf_binary() maps the ELF segments.
 +	 */
 +	if (current->pid == 1 && current->mm) {
 +		struct mm_struct *mm = current->mm;
-+		unsigned long lo = mm->start_code ?: mm->start_brk;
-+		unsigned long hi = mm->brk ?: mm->start_stack;
++		unsigned long lo = mm->start_brk;
++		unsigned long hi = mm->start_stack + SZ_128K;
 +		if (hi > lo)
 +			mm_populate(lo, hi - lo);
 +	}
