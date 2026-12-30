@@ -128,7 +128,7 @@ jobs:
           ./scripts/config --file ../out/.config -d TEE_CFC
           ./scripts/config --file ../out/.config --set-str INITRAMFS_SOURCE "$GITHUB_WORKSPACE/rescue-root/myrescue"
           make O=../out olddefconfig
-          grep -E '^CONFIG_INITRAMFS_SOURCE=|^CONFIG_BLK_DEV_INITRD=|^CONFIG_RD_GZIP=|^CONFIG_DEVTMPFS=|^CONFIG_USB_GADGET=|^CONFIG_USB_CONFIGFS=|^CONFIG_USB_CONFIGFS_ACM=|^CONFIG_USB_CONFIGFS_MASS_STORAGE=|^CONFIG_USB_F_ACM=|^CONFIG_USB_F_MASS_STORAGE=|^CONFIG_CONFIGFS_FS=|^CONFIG_TEE_CFC=|^CONFIG_USB_DWC3=' ../out/.config
+          grep -E '^(# )?CONFIG_INITRAMFS_SOURCE=|^(# )?CONFIG_BLK_DEV_INITRD=|^(# )?CONFIG_RD_GZIP=|^(# )?CONFIG_DEVTMPFS=|^(# )?CONFIG_USB_GADGET=|^(# )?CONFIG_USB_CONFIGFS=|^(# )?CONFIG_USB_CONFIGFS_ACM=|^(# )?CONFIG_USB_CONFIGFS_MASS_STORAGE=|^(# )?CONFIG_USB_F_ACM=|^(# )?CONFIG_USB_F_MASS_STORAGE=|^(# )?CONFIG_CONFIGFS_FS=|^(# )?CONFIG_TEE_CFC|^(# )?CONFIG_USB_DWC3=' ../out/.config
           make O=../out HOSTCFLAGS="$HOSTFLAGS" KCFLAGS="$KFLAGS" -j"$(nproc)" Image.gz
 
       - name: Verify embedded rescue initramfs
