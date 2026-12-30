@@ -127,7 +127,7 @@ jobs:
           ./scripts/config --file ../out/.config -d HISI_BALONG_EXTRA_MODEM_MBB
           # Keep TEE_CFC=y: tzdriver smc_smp.c needs the generated __cfc_* symbols.
           ./scripts/config --file ../out/.config -e TEE_CFC
-          ./scripts/config --file ../out/.config --set-str INITRAMFS_SOURCE "$GITHUB_WORKSPACE/rescue-root/myrescue"
+          ./scripts/config --file ../out/.config --set-str INITRAMFS_SOURCE "$GITHUB_WORKSPACE/rescue-root"
           make O=../out olddefconfig
           grep -E '^(# )?CONFIG_INITRAMFS_SOURCE=|^(# )?CONFIG_BLK_DEV_INITRD=|^(# )?CONFIG_RD_GZIP=|^(# )?CONFIG_DEVTMPFS=|^(# )?CONFIG_USB_GADGET=|^(# )?CONFIG_USB_CONFIGFS=|^(# )?CONFIG_USB_CONFIGFS_ACM=|^(# )?CONFIG_USB_CONFIGFS_MASS_STORAGE=|^(# )?CONFIG_USB_F_ACM=|^(# )?CONFIG_USB_F_MASS_STORAGE=|^(# )?CONFIG_CONFIGFS_FS=|^(# )?CONFIG_TEE_CFC|^(# )?CONFIG_USB_DWC3=' ../out/.config
           make O=../out HOSTCFLAGS="$HOSTFLAGS" KCFLAGS="$KFLAGS" -j"$(nproc)" Image.gz
@@ -153,8 +153,12 @@ jobs:
           else
             echo "WARN: version string grep missed"
           fi
+          gzip -dc "$INITRD" > /tmp/rescue-initrd.cpio
+          grep -aq 'myrescue/init.sh' /tmp/rescue-initrd.cpio
+          grep -aq 'myrescue/busybox' /tmp/rescue-initrd.cpio
+          grep -aq 'myrescue/bin/sh' /tmp/rescue-initrd.cpio
           echo "--- initramfs entries ---"
-          gzip -dc "$INITRD" | cpio -it 2>/dev/null | head -50 || true
+          cpio -it < /tmp/rescue-initrd.cpio 2>/dev/null || true
           ls -lh "$IMG" "$GZ" "$INITRD"
 
       - name: Collect artifacts
