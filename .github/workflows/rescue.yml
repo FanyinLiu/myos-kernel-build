@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           cd Code_Opensource
-          for p in ../patches/*.patch; do
+          for p in ../patches/0002-soften-werror.patch ../patches/0003-tzdriver-python2.patch; do
             echo "applying $p"
             patch -p1 -i "$p"
           done
