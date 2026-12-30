@@ -26,17 +26,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Use MyOS's own kernel 6.18 tree from the main repo
-          git clone --depth 1 --branch main https://github.com/FanyinLiu/MyOS.git myos-src
-          cd myos-src/kernel/linux-6.18
-          # Apply PID 1 pre-fault patch (already in tree, just verify)
-          grep -q "PID 1 initrd workaround" fs/binfmt_elf.c && echo "patch already applied"
+          wget https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.63.tar.xz
+          tar xJf linux-6.18.63.tar.xz
+          du -sh linux-6.18.63
+          cd linux-6.18.63
+          git apply ../patches/0004-pid1-prefault.patch
+          grep -q "PID 1 initrd workaround" fs/binfmt_elf.c && echo "patch applied OK"
 
       - name: Configure and build
         shell: bash
         run: |
           set -euo pipefail
-          cd myos-src/kernel/linux-6.18
+          cd linux-6.18.63
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           make defconfig
@@ -51,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OUT=myos-src/kernel/linux-6.18/arch/arm64/boot
+          OUT=linux-6.18.63/arch/arm64/boot
           ls -lh "$OUT"
           mkdir -p artifacts
           cp "$OUT/Image.gz" artifacts/
