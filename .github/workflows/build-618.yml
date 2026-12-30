@@ -1,0 +1,64 @@
+name: build-kernel-618
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container: ubuntu:22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build deps
+        shell: bash
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y build-essential bc bison flex libssl-dev libelf-dev \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            cpio rsync wget xz-utils git ca-certificates curl python3
+
+      - name: Fetch kernel 6.18 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use MyOS's own kernel 6.18 tree from the main repo
+          git clone --depth 1 --branch main https://github.com/FanyinLiu/MyOS.git myos-src
+          cd myos-src/kernel/linux-6.18
+          # Apply PID 1 pre-fault patch (already in tree, just verify)
+          grep -q "PID 1 initrd workaround" fs/binfmt_elf.c && echo "patch already applied"
+
+      - name: Configure and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd myos-src/kernel/linux-6.18
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make defconfig
+          # Enable virtio-gpu, PL011 serial, initrd support
+          ./scripts/config --file .config -e VIRTIO_GPU
+          ./scripts/config --file .config -e SERIAL_AMBA
+          ./scripts/config --file .config -e BLK_DEV_INITRD
+          make olddefconfig
+          make -j"$(nproc)" Image.gz
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT=myos-src/kernel/linux-6.18/arch/arm64/boot
+          ls -lh "$OUT"
+          mkdir -p artifacts
+          cp "$OUT/Image.gz" artifacts/
+          ls -lh artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: myos-kernel-618
+          path: artifacts/
+          retention-days: 30
